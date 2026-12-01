@@ -1,5 +1,6 @@
 import { createRenderer } from './renderer.js';
 import { decodeUpload, imageCanvas, latestTask } from './upload.js';
+import { initMathGuide } from './math-guide.js';
 
 const get = (id) => document.getElementById(id);
 const stage = get('stage');
@@ -18,6 +19,11 @@ const canvasTextureLimit = 4096;
 const liveControls = [uploadButton, ...materialButtons, get('reset'), ...parameters.map(get)];
 const defaults = Object.freeze({ split: 0.5, zoom: 1, density: 2.4, rotation: 1, noise: 1 });
 const state = { ...defaults };
+const mathGuide = initMathGuide(get('method'), (value) => {
+  get('rotation').valueAsNumber = value;
+  updateParameter('rotation', value);
+  redraw();
+});
 const runImage = latestTask();
 const materials = {
   rocks: { file: 'gray_rocks.jpg', label: 'Gray Rocks · Poly Haven' },
@@ -81,6 +87,7 @@ function updateParameter(key, value) {
     rotation: Math.round(100 * state.rotation) + '%',
     noise: Math.round(100 * state.noise) + '%',
   }[key];
+  if (key !== 'zoom') mathGuide.update(state);
 }
 
 function commitImage(next) {
@@ -148,8 +155,7 @@ function clearMethodRenderer() {
   methodRenderer = undefined;
   methodCanvas.hidden = true;
   get('method-poster').hidden = false;
-  stepButtons.forEach((button) => { button.disabled = true; });
-  methodCaption.textContent = 'Blender 参考画面。当前无法实时显示各阶段。';
+  methodCaption.textContent = '当前显示 Blender 参考画面。仍可切换步骤查看对应公式。';
 }
 
 async function enableMethod() {
@@ -160,7 +166,6 @@ async function enableMethod() {
     methodRenderer.setSource(source.canvas);
     methodCanvas.hidden = false;
     get('method-poster').hidden = true;
-    stepButtons.forEach((button) => { button.disabled = false; });
     methodCaption.textContent = steps[methodView];
     redraw();
   } catch {
@@ -252,8 +257,10 @@ stage.addEventListener('drop', (event) => {
 });
 
 stepButtons.forEach((button) => {
+  button.disabled = false;
   button.addEventListener('click', () => {
     methodView = button.dataset.view;
+    mathGuide.selectStep(methodView);
     stepButtons.forEach((step) => step.setAttribute('aria-pressed', String(step === button)));
     if (methodRenderer) methodCaption.textContent = steps[methodView];
     methodWanted = true;
@@ -292,5 +299,6 @@ const observer = new IntersectionObserver(([entry]) => {
   enableMethod();
 }, { rootMargin: '150px' });
 observer.observe(methodCanvas.parentElement);
+mathGuide.update(state);
 setSplit(50);
 start();

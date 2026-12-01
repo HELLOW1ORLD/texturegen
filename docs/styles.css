@@ -364,6 +364,66 @@ input[type="range"]:not(.split-input) { accent-color: var(--accent); cursor: poi
 figcaption { color: var(--muted); margin-top: 10px; font-size: .83rem; line-height: 1.45; }
 .method-source { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 26px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
 .text-action { color: var(--accent); white-space: nowrap; font-weight: 650; }
+.math-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: clamp(20px, 5vw, 66px);
+  align-items: start;
+  margin-top: clamp(30px, 5vw, 59px);
+  scroll-margin-top: 24px;
+}
+.equations { border-top: 1px solid var(--line); }
+.equation {
+  padding: 16px 15px 15px;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+}
+.equation[data-active] { background: var(--panel); border-left-color: var(--accent); }
+.equation h3 { font-weight: 680; font-size: 1rem; }
+.equation[data-active] h3 { color: var(--accent); }
+.equation p, .angle-intro { color: var(--muted); font-size: .91rem; line-height: 1.7; }
+.equation math, .normal-equation {
+  font-family: "Cambria Math", "STIX Two Math", math;
+  font-size: clamp(1.04rem, 2.25vw, 1.31rem);
+  margin: 10px 0;
+  max-width: 100%;
+  text-align: start;
+}
+.equation-pair { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 15px; }
+.equation output { color: var(--accent); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.rotation-matrix { margin-top: 7px; }
+.rotation-matrix summary { width: fit-content; cursor: pointer; color: var(--muted); font-size: .85rem; }
+.rotation-matrix[open] summary, .rotation-matrix summary:hover { color: var(--accent); }
+.angle-figure {
+  min-width: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(16px, 3vw, 29px);
+}
+.angle-figure h3 { font-size: clamp(1.22rem, 2.15vw, 1.65rem); letter-spacing: -.04em; }
+.angle-intro { margin-top: 7px; }
+.angle-chart { display: block; width: 100%; height: auto; margin-top: 12px; overflow: visible; }
+.angle-grid { stroke: #444d40; stroke-width: 1; }
+.angle-zero { stroke: #80917b; }
+.angle-axis { fill: var(--muted); font: 12px var(--mono); }
+.angle-line { stroke: var(--accent); stroke-width: 1.8; }
+.angle-guide { stroke: #9eab86; stroke-width: 1; stroke-dasharray: 3 4; }
+.angle-point { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; }
+.angle-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 13px 0 17px; }
+.angle-readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.angle-readout output { color: var(--accent); font: 600 clamp(1.18rem, 2.4vw, 1.58rem) var(--mono); }
+.normal-equation { margin: 14px 0 0; color: var(--accent); }
+@media (min-width: 901px) and (min-height: 690px) {
+  .angle-figure { position: sticky; top: 24px; }
+}
 .reference-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .reference-grid img, .normal-panel img { border-radius: var(--radius); aspect-ratio: 8 / 5; object-fit: cover; background: #262d25; }
 .normal-panel { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); align-items: center; gap: clamp(21px, 5vw, 65px); margin-top: 34px; }
@@ -405,7 +465,7 @@ figcaption { color: var(--muted); margin-top: 10px; font-size: .83rem; line-heig
   .advanced summary { padding-inline: 11px; }
   .advanced-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-inline: 12px; }
   .stage-note { align-items: start; font-size: .76rem; }
-  .method-grid, .normal-panel { grid-template-columns: minmax(0, 1fr); }
+  .method-grid, .math-layout, .normal-panel { grid-template-columns: minmax(0, 1fr); }
   .method-grid { gap: 12px; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
   .steps > button { padding: 9px 9px; gap: 4px; }

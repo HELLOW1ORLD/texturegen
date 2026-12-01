@@ -79,22 +79,22 @@
           </div>
         </details>
       </div>
-      <div class="stage-note"><p>平铺方式随分界线切换。两侧共享同一画面坐标。</p><a href="#method">查看 UV 如何变化</a></div>
+      <div class="stage-note"><p>平铺方式随分界线切换。两侧共享同一画面坐标。</p><a href="#method">查看步骤与公式</a></div>
       <noscript><p class="status">启用 JavaScript 后可以上传图片和实时对比。下方提供 Blender 参考图。</p></noscript>
     </section>
 
     <section id="method" class="method" aria-labelledby="method-title">
       <div class="section-heading">
         <h2 id="method-title">原理在坐标里</h2>
-        <p>先找到像素属于哪个单元，再用这个单元的中心和角度重新读取源图。</p>
+        <p>沿着 Blender 节点的顺序看每一步。切换步骤，可以同时查看中间结果和对应公式。</p>
       </div>
 
       <div class="method-grid">
         <div class="steps" role="group" aria-label="UV 重映射过程">
-          <button type="button" data-view="warp" aria-pressed="false" disabled><strong>扰动查询坐标</strong><span>噪声扭曲单元边界。</span></button>
-          <button type="button" data-view="cells" aria-pressed="true" disabled><strong>找到最近单元</strong><span>Voronoi 种子决定分区。</span></button>
-          <button type="button" data-view="uv" aria-pressed="false" disabled><strong>旋转原始 UV</strong><span>各单元围绕自己的种子转动。</span></button>
-          <button type="button" data-view="sample" aria-pressed="false" disabled><strong>读取源图</strong><span>每个像素使用一个重映射坐标。</span></button>
+          <button type="button" data-view="warp" aria-controls="method-caption equation-warp" aria-pressed="false" disabled><strong>扰动查询坐标</strong><span>噪声扭曲单元边界。</span></button>
+          <button type="button" data-view="cells" aria-controls="method-caption equation-cells" aria-pressed="true" disabled><strong>找到最近单元</strong><span>Voronoi 种子决定分区。</span></button>
+          <button type="button" data-view="uv" aria-controls="method-caption equation-uv" aria-pressed="false" disabled><strong>旋转原始 UV</strong><span>各单元围绕自己的种子转动。</span></button>
+          <button type="button" data-view="sample" aria-controls="method-caption equation-sample" aria-pressed="false" disabled><strong>读取源图</strong><span>每个像素使用一个重映射坐标。</span></button>
         </div>
         <figure class="method-figure">
           <div class="method-visual">
@@ -102,6 +102,98 @@
             <canvas id="method-canvas" aria-hidden="true" hidden></canvas>
           </div>
           <figcaption id="method-caption" aria-live="polite">Blender 参考画面。工作台就绪后可查看各阶段的实时输出。</figcaption>
+        </figure>
+      </div>
+
+      <div id="math-guide" class="math-layout">
+        <div class="equations" aria-label="重映射坐标的四步推导">
+          <article id="equation-warp" class="equation" data-equation="warp">
+            <h3>扰动查询坐标</h3>
+            <math display="block" aria-label="查询坐标 q 等于原始 UV u 加上噪声强度 alpha 乘噪声的 xy 分量">
+              <mi>q</mi><mo>=</mo><mi>u</mi><mo>+</mo><mi>α</mi><msub><mi>N</mi><mi>xy</mi></msub><mo>(</mo><mi>u</mi><mo>)</mo>
+            </math>
+            <p><i>u</i> 是原始 UV，<i>N</i> 是归一化噪声颜色。α 对应噪声强度，当前为 <output id="math-noise" for="noise">1.00</output>。</p>
+          </article>
+          <article id="equation-cells" class="equation" data-equation="cells" data-active>
+            <h3>找到最近单元</h3>
+            <div class="equation-pair">
+              <math display="block" aria-label="格子 i 的种子位置是格子坐标加抖动后除以密度 d">
+                <msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><mi>i</mi><mo>+</mo><msub><mi>ξ</mi><mi>i</mi></msub></mrow><mi>d</mi></mfrac>
+              </math>
+              <math display="block" aria-label="k 为距离 q 最近的种子编号">
+                <mi>k</mi><mo>=</mo><munder><mo>argmin</mo><mi>i</mi></munder>
+                <msubsup><mrow><mo>‖</mo><mi>q</mi><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo>‖</mo></mrow><mn>2</mn><mn>2</mn></msubsup>
+              </math>
+            </div>
+            <p>每格有一个抖动位置 ξ<sub>i</sub>。单元密度 <i>d</i> 当前为 <output id="math-density" for="density">2.4</output>。<i>p</i> 表示选中的种子 <i>p</i><sub>k</sub>。</p>
+          </article>
+          <article id="equation-uv" class="equation" data-equation="uv">
+            <h3>计算角度，旋转原始 UV</h3>
+            <div class="equation-pair">
+              <math display="block" aria-label="A 等于一百除以三乘种子坐标之和再乘旋转强度 r">
+                <mi>A</mi><mo>=</mo><mfrac><mn>100</mn><mn>3</mn></mfrac><mo>(</mo><msub><mi>p</mi><mi>x</mi></msub><mo>+</mo><msub><mi>p</mi><mi>y</mi></msub><mo>)</mo><mi>r</mi>
+              </math>
+              <math display="block" aria-label="角度 theta 等于二 g 减一再乘 A">
+                <mi>θ</mi><mo>=</mo><mo>(</mo><mn>2</mn><mi>g</mi><mo>−</mo><mn>1</mn><mo>)</mo><mi>A</mi>
+              </math>
+            </div>
+            <math display="block" aria-label="重映射 UV 等于种子位置 p 加旋转矩阵乘原始 UV 与 p 的差">
+              <msup><mi>u</mi><mo>′</mo></msup><mo>=</mo><mi>p</mi><mo>+</mo><msub><mi>R</mi><mi>θ</mi></msub><mo>(</mo><mi>u</mi><mo>−</mo><mi>p</mi><mo>)</mo>
+            </math>
+            <p><i>g</i> 是单元颜色转出的灰度，网页按 0.2126、0.7152、0.0722 加权 RGB。<i>r</i> 是旋转强度，θ 以弧度计。先减种子位置，旋转后再加回去。</p>
+            <details class="rotation-matrix">
+              <summary>展开二维旋转矩阵</summary>
+              <math display="block" aria-label="二维旋转矩阵，第一行为 cos theta 和负 sin theta，第二行为 sin theta 和 cos theta">
+                <msub><mi>R</mi><mi>θ</mi></msub><mo>=</mo><mo>(</mo><mtable>
+                  <mtr><mtd><mi>cos</mi><mi>θ</mi></mtd><mtd><mo>−</mo><mi>sin</mi><mi>θ</mi></mtd></mtr>
+                  <mtr><mtd><mi>sin</mi><mi>θ</mi></mtd><mtd><mi>cos</mi><mi>θ</mi></mtd></mtr>
+                </mtable><mo>)</mo>
+              </math>
+            </details>
+          </article>
+          <article id="equation-sample" class="equation" data-equation="sample">
+            <h3>缩放后读取源图</h3>
+            <div class="equation-pair">
+              <math display="block" aria-label="在 4u 的小数部分采样得到规则平铺颜色">
+                <msub><mi>C</mi><mn>0</mn></msub><mo>=</mo><mi>T</mi><mo>(</mo><mi>fract</mi><mo>(</mo><mn>4</mn><mi>u</mi><mo>)</mo><mo>)</mo>
+              </math>
+              <math display="block" aria-label="在 4u 撇的小数部分采样得到重映射颜色">
+                <msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mi>T</mi><mo>(</mo><mi>fract</mi><mo>(</mo><mn>4</mn><msup><mi>u</mi><mo>′</mo></msup><mo>)</mo><mo>)</mo>
+              </math>
+            </div>
+            <p><i>T</i> 是方形源图，4 是 Demo 的纹理缩放，fract 表示重复寻址。网页也会校正长宽比。跨单元时中心和角度可能突变，砖缝便可能断开。</p>
+          </article>
+        </div>
+
+        <figure class="angle-figure" aria-labelledby="angle-title">
+          <h3 id="angle-title">灰度如何变成旋转角</h3>
+          <p class="angle-intro">固定示例种子 <i>p</i> = (0.08, 0.04)，则 <i>A</i> = 4<i>r</i>。拖动灰度取样，比较不同旋转强度的曲线。</p>
+          <svg class="angle-chart" viewBox="0 0 360 184" role="img" aria-labelledby="angle-svg-title angle-svg-desc">
+            <title id="angle-svg-title">灰度与旋转角的计算关系</title>
+            <desc id="angle-svg-desc">横轴为灰度 g，纵轴为弧度。灰度等于 0.5 时角度为零，旋转强度控制直线的斜率。</desc>
+            <g class="angle-grid" fill="none">
+              <path d="M49 30H336 M49 141H336 M193 30V141"></path>
+              <path class="angle-zero" d="M49 85.5H336"></path>
+            </g>
+            <g class="angle-axis">
+              <text x="49" y="17">θ / rad</text>
+              <text x="38" y="34" text-anchor="end">+4</text>
+              <text x="38" y="89.5" text-anchor="end">0</text>
+              <text x="38" y="145" text-anchor="end">−4</text>
+              <text x="49" y="164" text-anchor="middle">0</text>
+              <text x="193" y="164" text-anchor="middle">0.5</text>
+              <text x="336" y="164" text-anchor="middle">1</text>
+              <text x="336" y="181" text-anchor="end">g</text>
+            </g>
+            <line id="angle-line" class="angle-line" x1="49" y1="141" x2="336" y2="30"></line>
+            <line id="angle-guide" class="angle-guide" x1="264.25" x2="264.25" y1="57.75" y2="141"></line>
+            <circle id="angle-point" class="angle-point" cx="264.25" cy="57.75" r="4.5"></circle>
+          </svg>
+          <div class="angle-controls">
+            <div class="parameter"><label for="example-gray">示例灰度 <i>g</i></label><output id="example-gray-value" for="example-gray">0.75</output><input id="example-gray" type="range" min="0" max="1" step="0.01" value="0.75" disabled></div>
+            <div class="parameter"><label for="example-rotation">旋转强度 <i>r</i></label><output id="example-rotation-value" for="example-rotation">100%</output><input id="example-rotation" type="range" min="0" max="1" step="0.01" value="1" disabled></div>
+          </div>
+          <figcaption class="angle-readout"><span>示例旋转角</span><output id="example-angle" for="example-gray example-rotation">2.00 rad</output></figcaption>
         </figure>
       </div>
 
@@ -124,6 +216,10 @@
         <div class="normal-copy">
           <h3>法线跟着纹理转回来</h3>
           <p>采样坐标旋转后，切线空间法线需要反向旋转同样的角度。切换修正，观察掠射光下同一块石头的明暗变化。</p>
+          <math class="normal-equation" display="block" aria-label="修正后的切线空间法线 xy 分量乘负 theta 的旋转矩阵，z 分量不变">
+            <msub><msup><mi>n</mi><mo>′</mo></msup><mi>xy</mi></msub><mo>=</mo><msub><mi>R</mi><mrow><mo>−</mo><mi>θ</mi></mrow></msub><msub><mi>n</mi><mi>xy</mi></msub><mo>,</mo>
+            <mspace width="0.5em"></mspace><msub><msup><mi>n</mi><mo>′</mo></msup><mi>z</mi></msub><mo>=</mo><msub><mi>n</mi><mi>z</mi></msub>
+          </math>
           <div class="normal-switch" role="group" aria-label="法线修正">
             <button data-normal="off" type="button" aria-pressed="false">修正前</button>
             <button data-normal="on" type="button" aria-pressed="true">修正后</button>

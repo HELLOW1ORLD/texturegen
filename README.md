@@ -1,6 +1,6 @@
 # TextureGen
 
-An interactive, Chinese-language demo of the Voronoi UV remapping used in Blenderesse Untilify. Load your own image and drag the divider between ordinary repeat sampling and the remapped result.
+An interactive, Chinese-language demo of the Voronoi UV remapping used in Blenderesse Untilify. Load your own image and drag the divider between ordinary repeat sampling and the remapped result. The walkthrough pairs each shader stage with its equation and links the angle chart to the workbench's rotation setting.
 
 [Open the demo](https://hellow1orld.github.io/texturegen/)
 

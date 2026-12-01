@@ -1,4 +1,5 @@
 /.claude/
+/.agents/skills/lieflat-charts/
 /.local/
 /*.blend
 /*.blend[0-9]*
