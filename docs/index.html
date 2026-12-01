@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="上传一张图片，交互对比规则平铺与 Blender Untilify 的 Voronoi UV 重映射。图片只在浏览器中处理。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121512">
+  <title>TextureGen · 纹理去平铺实验台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#lab">跳到工作台</a>
+  <header class="site-header">
+    <div class="wrap header-content">
+      <a class="wordmark" href="./" aria-label="TextureGen 首页"><span class="brand-mark" aria-hidden="true"></span>TextureGen</a>
+      <nav aria-label="主导航">
+        <a href="#lab">工作台</a>
+        <a href="#method">算法原理</a>
+        <a class="source-link" href="https://github.com/HELLOW1ORLD/texturegen">GitHub<span class="external-mark" aria-hidden="true"></span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="lab" class="lab" aria-labelledby="lab-title">
+      <div class="intro">
+        <div>
+          <p class="eyebrow">BLENDER / VORONOI UV</p>
+          <h1 id="lab-title">打散纹理的<span>重复感</span></h1>
+          <p class="intro-copy">上传自己的图片，拖动分界线，看同一张贴图如何打破规则平铺。</p>
+        </div>
+        <div class="upload-action">
+          <button id="upload-button" class="upload-button" type="button" disabled><span class="upload-icon" aria-hidden="true"></span>上传图片</button>
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <small>支持拖放 · 图片在浏览器中处理</small>
+        </div>
+      </div>
+
+      <div id="workbench" class="workbench">
+        <div id="stage" class="stage" style="--split: 50%;">
+          <div class="poster" aria-hidden="true">
+            <img src="./assets/reference/regular.webp" alt="" width="1200" height="750" fetchpriority="high">
+            <img src="./assets/reference/untilify.webp" class="poster-right" alt="" width="1200" height="750" fetchpriority="high">
+          </div>
+          <canvas id="live-canvas" aria-hidden="true" hidden></canvas>
+          <div class="stage-labels" aria-hidden="true"><span>规则平铺</span><span>Voronoi 重映射</span></div>
+          <label class="sr-only" for="split">平铺对比分界线</label>
+          <input id="split" class="split-input" type="range" min="0" max="100" value="50" step="1">
+          <div class="split-line" aria-hidden="true"><span class="split-handle"><i></i><i></i></span></div>
+          <div class="drop-indicator" aria-hidden="true">松开以对比这张图片</div>
+          <p id="status" class="status stage-status" role="status" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="control-bar" aria-label="工作台设置">
+          <div class="materials" role="group" aria-label="示例纹理">
+            <button type="button" data-material="rocks" aria-pressed="true" disabled>灰岩</button>
+            <button type="button" data-material="brick" aria-pressed="false" disabled>砖墙</button>
+          </div>
+          <p id="current-image" class="current-image" aria-live="polite">Gray Rocks <span>·</span> Poly Haven</p>
+          <div class="quick-controls">
+            <div class="zoom-control">
+              <label for="zoom">缩放</label>
+              <input id="zoom" type="range" min="0.5" max="2.5" value="1" step="0.05" disabled>
+              <output id="zoom-value" for="zoom">1×</output>
+            </div>
+            <button id="reset" class="reset-button" type="button" disabled>重置</button>
+          </div>
+        </div>
+
+        <details id="advanced" class="advanced">
+          <summary>高级设置</summary>
+          <div class="advanced-grid">
+            <div class="parameter"><label for="density">单元密度</label><output id="density-value" for="density">2.4</output><input id="density" type="range" min="0.5" max="6" step="0.1" value="2.4" disabled></div>
+            <div class="parameter"><label for="rotation">旋转强度</label><output id="rotation-value" for="rotation">100%</output><input id="rotation" type="range" min="0" max="1" step="0.01" value="1" disabled></div>
+            <div class="parameter"><label for="noise">噪声强度</label><output id="noise-value" for="noise">100%</output><input id="noise" type="range" min="0" max="1" step="0.01" value="1" disabled></div>
+          </div>
+        </details>
+      </div>
+      <div class="stage-note"><p>平铺方式随分界线切换。两侧共享同一画面坐标。</p><a href="#method">查看 UV 如何变化</a></div>
+      <noscript><p class="status">启用 JavaScript 后可以上传图片和实时对比。下方提供 Blender 参考图。</p></noscript>
+    </section>
+
+    <section id="method" class="method" aria-labelledby="method-title">
+      <div class="section-heading">
+        <h2 id="method-title">原理在坐标里</h2>
+        <p>先找到像素属于哪个单元，再用这个单元的中心和角度重新读取源图。</p>
+      </div>
+
+      <div class="method-grid">
+        <div class="steps" role="group" aria-label="UV 重映射过程">
+          <button type="button" data-view="warp" aria-pressed="false" disabled><strong>扰动查询坐标</strong><span>噪声扭曲单元边界。</span></button>
+          <button type="button" data-view="cells" aria-pressed="true" disabled><strong>找到最近单元</strong><span>Voronoi 种子决定分区。</span></button>
+          <button type="button" data-view="uv" aria-pressed="false" disabled><strong>旋转原始 UV</strong><span>各单元围绕自己的种子转动。</span></button>
+          <button type="button" data-view="sample" aria-pressed="false" disabled><strong>读取源图</strong><span>每个像素使用一个重映射坐标。</span></button>
+        </div>
+        <figure class="method-figure">
+          <div class="method-visual">
+            <img id="method-poster" src="./assets/reference/untilify.webp" alt="Blender 中的灰岩重映射结果" width="1200" height="750" loading="lazy">
+            <canvas id="method-canvas" aria-hidden="true" hidden></canvas>
+          </div>
+          <figcaption id="method-caption" aria-live="polite">Blender 参考画面。工作台就绪后可查看各阶段的实时输出。</figcaption>
+        </figure>
+      </div>
+
+      <div class="method-source">
+        <p>网页实现沿用 Blender 的节点顺序，并使用可移植的哈希与噪声。不同实现会生成不同的单元布局。</p>
+        <a class="text-action" href="./shaders/untilify.glsl" download>下载核心 GLSL</a>
+      </div>
+    </section>
+
+    <section id="blender" class="reference" aria-labelledby="blender-title">
+      <div class="section-heading">
+        <h2 id="blender-title">回到 Blender</h2>
+        <p>使用原 Demo 的灰岩材质和节点组渲染。各版本共用同一相机和照明，方便比较 UV 重映射及法线补偿。</p>
+      </div>
+      <div class="reference-grid">
+        <figure><img src="./assets/reference/regular.webp" width="1200" height="750" alt="Blender 渲染的规则平铺灰岩表面" loading="lazy"><figcaption>规则平铺</figcaption></figure>
+        <figure><img src="./assets/reference/untilify.webp" width="1200" height="750" alt="Blender 渲染的重映射灰岩表面" loading="lazy"><figcaption>Blenderesse_UnTilify</figcaption></figure>
+      </div>
+      <div class="normal-panel">
+        <div class="normal-copy">
+          <h3>法线跟着纹理转回来</h3>
+          <p>采样坐标旋转后，切线空间法线需要反向旋转同样的角度。切换修正，观察掠射光下同一块石头的明暗变化。</p>
+          <div class="normal-switch" role="group" aria-label="法线修正">
+            <button data-normal="off" type="button" aria-pressed="false">修正前</button>
+            <button data-normal="on" type="button" aria-pressed="true">修正后</button>
+          </div>
+        </div>
+        <figure><img id="normal-reference" src="./assets/reference/normal-on.webp" width="1200" height="750" alt="开启法线逆旋转后的 Blender 灰岩渲染" loading="lazy"><figcaption>NormalCorrector · Blender 参考画面</figcaption></figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-content">
+      <a class="wordmark" href="./"><span class="brand-mark" aria-hidden="true"></span>TextureGen</a>
+      <div>
+        <a href="https://80.lv/articles/a-new-blender-solution-lets-you-untile-textures-without-breaking-normal-maps">Blenderesse Untilify</a>
+        <a href="https://polyhaven.com/license">贴图许可</a>
+        <a href="https://github.com/HELLOW1ORLD/texturegen">GitHub · Apache-2.0</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

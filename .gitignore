@@ -1,0 +1,5 @@
+/.claude/
+/.local/
+/*.blend
+/*.blend[0-9]*
+__pycache__/
